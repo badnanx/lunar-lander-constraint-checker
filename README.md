@@ -86,6 +86,25 @@ The sample is drawn uniformly across episodes and frames, which gives broader ti
 frame distribution (where the upright start dominates). That is deliberate: it stresses the tilt reader
 across its range rather than scoring it mostly on easy upright frames.
 
+## The 180-degree seam (the one failure mode)
+
+The geometric reader fixes the tilt LINE from the principal axis, then decides which end is the head from
+the trapezoid skew (narrow head, wide feet). The only way it fails is a 180-degree head/feet flip:
+extracted = true +/- 180. Run `python seam_analysis.py --data /path/to/episodes` to characterize it.
+
+- The flips are clean head/feet swaps: every flipped point sits on the +/-180 line, and the tilt line
+  itself is read well throughout (non-flip error stays 1.8 to 2.3 degrees across the full range). Only the
+  end decision flips, not the angle.
+- The driver is tilt. Flip rate rises from 0.3% below 30 degrees to about 4% in the 90 to 150 degree band,
+  where the up/down asymmetry the skew relies on is weakest. It is rare overall (0.9%) and near zero below
+  60 degrees, where about 95% of the data lives.
+- It is not worst at full inversion: the 150 to 180 degree band showed no flips, though that band is too
+  sparse (n=43) to call safe.
+- Mask size is a mild co-factor (flipped frames median 74 purple pixels versus 92), so a small or
+  terrain-merged lander adds noise to the skew, but tilt dominates.
+
+![180-degree seam](figures/seam_analysis.png)
+
 ## Porting beyond Lunar Lander
 
 Only one function is specific to this environment: `purple_mask`, the lander color segmentation. Replace it
