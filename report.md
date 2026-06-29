@@ -29,14 +29,15 @@ numpy and scipy, no model; the core is one file, `checker.py`.
 Measured against ground truth on held-out frames. The tilt convention and the pixel-to-world position fit
 are calibrated on a disjoint half, so nothing is scored on the frames it was tuned on.
 
-| quantity | error | coverage |
-|---|---|---|
-| x, y | about 0.1 px (0.001 world units) | 100% |
-| tilt | 1.8 deg median (reader floor 2.2 deg) | 100% |
-| 180-deg flips | 0% on this sample | |
+| quantity | error |
+|---|---|
+| x, y | about 0.1 px (0.001 world units) |
+| tilt | 1.8 deg median (reader floor 2.2 deg) |
+| 180-deg flips | 0% on this sample |
 
-The error is scatter, not a consistent offset: the mean signed error (bias) is near zero on every axis, so
-the few-degree tilt number is spread around the truth, not a fixed lean.
+Coverage is 100%: the checker found and read the lander in every in-screen frame (off-screen or clipped
+frames are skipped). The error is scatter, not a consistent offset: the mean signed error (bias) is near
+zero on every axis, so the few-degree tilt number is spread around the truth, not a fixed lean.
 
 ![accuracy](figures/accuracy.png)
 
