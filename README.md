@@ -95,13 +95,10 @@ comparisons use circular distance internally, so a target near +/-180 is matched
 
 ## Replacing your own checker
 
-To swap an existing pose-constraint check for this one:
-
-- **Same domain (Lunar Lander frames): it is a drop-in.** Import `checker`, calibrate the reader once (see
-  above), and replace each "is this pose satisfied" call with `checker.check(img, f, tilt_reader=reader)`,
-  reading `res["satisfied"]["pose"]` for a boolean or `res["pose"]` for the per-axis margins.
-- **Another domain (not Lunar Lander): swap one function.** The segmentation (`purple_mask`) is the only
-  environment-specific piece; replace it and every reader and the checker downstream are unchanged.
+To swap an existing pose-constraint check for this one, it is a drop-in: import `checker`, calibrate the
+reader once (see above), and replace each "is this pose satisfied" call with
+`checker.check(img, f, tilt_reader=reader)`, reading `res["satisfied"]["pose"]` for a boolean or
+`res["pose"]` for the per-axis margins.
 
 The interface to map your call sites onto:
 
