@@ -3,8 +3,9 @@
 Method, so the numbers are trustworthy: the sample frames are split into a random FIT half and a
 disjoint EVAL half. The tilt reader's convention and the pixel->world position mapping are fit on the
 FIT half only, and every error is reported on the EVAL half. So nothing is scored on the frames it was
-tuned on. Reports per-axis position error (in world units), tilt error (degrees), coverage, the
-180-degree flip rate, and a breakdown by tilt magnitude.
+tuned on. Reports each axis's error magnitude and its bias (the mean signed error, which separates a
+consistent offset from random scatter), coverage, the 180-degree flip rate, and a breakdown by tilt
+magnitude.
 
 Why a pixel->world fit: the readers measure the lander's centroid in PIXELS, but the ground-truth state
 gives x, y in the simulator's WORLD units. A straight line maps one to the other (it is very nearly
@@ -62,12 +63,16 @@ def main():
 
     found = ~np.isnan(cx[ev])                          # was the lander detected at all?
     coverage = float(found.mean())
-    x_err = np.abs(x_hat_world[ev] - xs_true[ev])      # |estimated world x - true world x|
-    y_err = np.abs(y_hat_world[ev] - ys_true[ev])
+    # signed error: its MEAN is the bias (a consistent offset), its absolute value the magnitude
+    x_signed = x_hat_world[ev] - xs_true[ev]
+    y_signed = y_hat_world[ev] - ys_true[ev]
+    x_err, y_err = np.abs(x_signed), np.abs(y_signed)
 
-    def cerr(p, t):                                    # circular tilt error in degrees (handles the +/-180 wrap)
-        return abs(np.degrees(np.arctan2(np.sin(p - t), np.cos(p - t))))
-    th_err = np.array([cerr(th_hat[i], th_true[i]) for i in ev])
+    def csigned(p, t):                                 # signed circular tilt error in deg (handles the +/-180 wrap)
+        return np.degrees(np.arctan2(np.sin(p - t), np.cos(p - t)))
+    th_signed = np.array([csigned(th_hat[i], th_true[i]) for i in ev])
+    th_err = np.abs(th_signed)
+    noflip = th_err <= 90                              # flips are +/-180; exclude them to measure the read's bias
     px_res_x = np.abs(cx[ev] - (ax * xs_true[ev] + bx))   # how tightly the centroid tracks the line, in pixels
     px_res_y = np.abs(cy[ev] - (ay * ys_true[ev] + by))
 
@@ -77,10 +82,14 @@ def main():
              "30-60": (abdeg > 30) & (abdeg <= 60), "60-180": abdeg > 60}
 
     print(f"calibration (fit on {len(fit)} frames): {cal}")
-    print(f"evaluated on {len(ev)} held-out frames | coverage {coverage*100:.0f}%\n")
-    print(f"  x     : {np.median(x_err):.3f} world units  ({np.median(px_res_x):.2f} px centroid consistency)")
-    print(f"  y     : {np.median(y_err):.3f} world units  ({np.median(px_res_y):.2f} px centroid consistency)")
-    print(f"  theta : {np.median(th_err):.1f} deg median   (reader floor {cal['median_err_deg']:.1f} deg)")
+    print(f"evaluated on {len(ev)} held-out frames | coverage {coverage*100:.0f}%")
+    print(f"  (bias = mean signed error: near 0 means random scatter, not a consistent offset)\n")
+    print(f"  x     : median |err| {np.median(x_err):.3f}  bias {np.mean(x_signed):+.3f}  world units  "
+          f"({np.median(px_res_x):.2f} px consistency)")
+    print(f"  y     : median |err| {np.median(y_err):.3f}  bias {np.mean(y_signed):+.3f}  world units  "
+          f"({np.median(px_res_y):.2f} px consistency)")
+    print(f"  theta : median |err| {np.median(th_err):.1f}  bias {np.mean(th_signed[noflip]):+.1f}  "
+          f"scatter(std) {np.std(th_signed[noflip]):.1f}  deg   (reader floor {cal['median_err_deg']:.1f})")
     print(f"  180-deg head/feet flips (err>90 deg): {np.mean(th_err > 90)*100:.1f}%\n")
     print(f"  {'|theta| band':>14} {'median err':>11} {'flip rate':>10} {'n':>4}")
     for name, m in bands.items():

@@ -125,6 +125,10 @@ frames it is scored on). Reproduce with `python benchmark.py`.
 | theta | 1.8 deg median (reader noise floor 2.2 deg) | 100% |
 | 180-deg head/feet flips | 0% on this sample | |
 
+The error is scatter, not a consistent offset: the mean signed error (bias) is near zero on every axis
+(tilt about -0.5 degrees, x and y essentially zero), so the few-degree tilt number is spread around the
+truth, not a fixed lean. `benchmark.py` prints the bias next to each magnitude.
+
 Error by tilt magnitude stays near the floor across the full range:
 
 | \|true theta\| | median error | n |
