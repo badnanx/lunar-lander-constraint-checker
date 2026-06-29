@@ -28,6 +28,10 @@ Everything is `numpy` + `scipy`. There is no model, no torch, and no project con
 
 ## Install and run
 
+**New here? Read [`walkthrough.ipynb`](walkthrough.ipynb)** first. It is pre-rendered (outputs and figures
+embedded), so it reads top to bottom on GitHub with nothing to run, and it is the guided tour of everything
+below.
+
 ```bash
 pip install -r requirements.txt
 python demo.py            # run C(y, f) on one sample frame (a satisfied case and a deliberately violated one)
@@ -182,13 +186,15 @@ Two different "180-degree" effects are easy to confuse, and only one of them is 
 ## Files
 
 ```
-checker.py        the checker: segmentation, position + tilt readers, C(y, f), extra constraints
-demo.py           run C(y, f) on one sample frame
-benchmark.py      extraction error vs ground truth + the accuracy figure
-seam_analysis.py  characterize the 180-degree tilt-flip failure mode + its figure
-make_sample.py    rebuild the samples from a dataset (default: random per episode; --stratify: tilt-stress)
-sample/           labeled frames so every script runs with no data setup (frames.npz + seam_frames.npz)
-figures/          the accuracy and seam figures
+walkthrough.ipynb   pre-rendered guided tour (start here); imports the modules below, no duplicated logic
+checker.py          the checker: segmentation, position + tilt readers, C(y, f), extra constraints
+demo.py             run C(y, f) on one sample frame
+benchmark.py        extraction error vs ground truth + the accuracy figure (run() is importable)
+seam_analysis.py    characterize the 180-degree tilt-flip failure mode + its figure (run() is importable)
+make_sample.py      rebuild the samples from a dataset (default: random per episode; --stratify: tilt-stress)
+build_walkthrough.py  regenerate walkthrough.ipynb (needs jupyter; the committed notebook is pre-run)
+sample/             labeled frames so every script runs with no data setup (frames.npz + seam_frames.npz)
+figures/            the accuracy and seam figures
 ```
 
 ## Context

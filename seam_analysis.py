@@ -46,11 +46,11 @@ def head_vector(mask, axis, head_skew_sign):
     return e * s * head_skew_sign                      # head = opposite end, with the calibrated sign
 
 
-def fit_set(args, rng):
+def fit_set(data, rng):
     """Masks + true thetas to calibrate the reader's convention on (axis + head side)."""
-    if args.data:                                      # sample a few frames from 60 random episodes
+    if data:                                           # sample a few frames from 60 random episodes
         masks, ths = [], []
-        for path in rng.permutation(sorted(glob.glob(os.path.join(args.data, "*.npz"))))[:60]:
+        for path in rng.permutation(sorted(glob.glob(os.path.join(data, "*.npz"))))[:60]:
             with np.load(path) as d:
                 I, S = d["imgs"], d["states"]
             for t in rng.permutation(len(I))[:6]:
@@ -66,10 +66,10 @@ def fit_set(args, rng):
     return [m for m in masks if m is not None], [float(S[i, STATE_TH]) for i, m in zip(idx, masks) if m is not None]
 
 
-def frames(args, rng):
+def frames(data, rng):
     """Yield (img, true_theta_rad) for the analysis pass, from --data or the committed sample."""
-    if args.data:
-        for path in sorted(glob.glob(os.path.join(args.data, "*.npz"))):
+    if data:
+        for path in sorted(glob.glob(os.path.join(data, "*.npz"))):
             with np.load(path) as d:
                 I, S = d["imgs"], d["states"]
             for t in range(len(I)):
@@ -86,18 +86,15 @@ def frames(args, rng):
             yield I[i], float(S[i, STATE_TH])
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default=None, help="scan this dataset dir instead of the committed seam sample")
-    ap.add_argument("--seed", type=int, default=0)
-    args = ap.parse_args()
-    rng = np.random.default_rng(args.seed)
+def run(data=None, seed=0):
+    """Run the seam analysis (committed sample by default, or scan `data`), print the table, save the figure."""
+    rng = np.random.default_rng(seed)
 
     # 1) calibrate the reader's two conventions, then read tilt on every analysis frame
     reader = checker.TiltReader()
-    cal = reader.calibrate(*fit_set(args, rng))
+    cal = reader.calibrate(*fit_set(data, rng))
     true_d, hat_d, npix_d, examples = [], [], [], []   # examples = collected flip cases (img, mask, ...)
-    for img, td in frames(args, rng):
+    for img, td in frames(data, rng):
         m = checker.lander_mask(img)
         if m is None:
             continue
@@ -116,7 +113,7 @@ def main():
              ("150-180", ad > 150)]
 
     # 3) print the table
-    print(f"source: {'scan of ' + args.data if args.data else 'committed seam sample'}")
+    print(f"source: {'scan of ' + data if data else 'committed seam sample'}")
     print(f"calibration: {cal}")
     print(f"scanned {len(true_d)} frames\n")
     print(f"  {'|theta| band':>14} {'n':>5} {'flip rate':>10} {'median err (no flip)':>22}")
@@ -174,6 +171,15 @@ def main():
     out = os.path.join(HERE, "figures", "seam_analysis.png")
     fig.tight_layout(rect=[0, 0, 1, 0.94]); fig.savefig(out, dpi=120, bbox_inches="tight"); plt.close(fig)
     print(f"\nwrote {out}")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default=None, help="scan this dataset dir instead of the committed seam sample")
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+    run(data=args.data, seed=args.seed)
 
 
 if __name__ == "__main__":

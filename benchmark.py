@@ -31,7 +31,8 @@ def _linfit(a, b):
     return float(s), float(i)
 
 
-def main():
+def run(seed=0):
+    """Compute the accuracy on the committed sample, print the table, save the figure, return its path."""
     d = np.load(os.path.join(HERE, "sample", "frames.npz"), allow_pickle=True)
     imgs, states = d["imgs"], d["states"]
     xs_true, ys_true = states[:, STATE_X], states[:, STATE_Y]   # ground-truth position (world units)
@@ -39,7 +40,7 @@ def main():
     n = len(imgs)
 
     # split the frames into a fit half and a disjoint eval half (this is the no-leakage guarantee)
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(seed)
     perm = rng.permutation(n)
     fit, ev = perm[: n // 2], perm[n // 2:]
 
@@ -122,6 +123,11 @@ def main():
     out = os.path.join(HERE, "figures", "accuracy.png")
     fig.tight_layout(rect=[0, 0, 1, 0.95]); fig.savefig(out, dpi=130, bbox_inches="tight"); plt.close(fig)
     print(f"\nwrote {out}")
+    return out
+
+
+def main():
+    run()
 
 
 if __name__ == "__main__":
