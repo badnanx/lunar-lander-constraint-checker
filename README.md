@@ -30,14 +30,16 @@ Everything is `numpy` + `scipy`. There is no model, no torch, and no project con
 
 ```bash
 pip install -r requirements.txt
-python demo.py        # run C(y, f) on one sample frame (a satisfied case and a deliberately violated one)
-python benchmark.py   # extraction error vs ground truth on held-out frames, writes figures/accuracy.png
+python demo.py            # run C(y, f) on one sample frame (a satisfied case and a deliberately violated one)
+python benchmark.py       # extraction error vs ground truth on held-out frames, writes figures/accuracy.png
+python seam_analysis.py   # characterize the 180-degree tilt-flip failure mode, writes figures/seam_analysis.png
 ```
 
-Both run on the committed `sample/frames.npz` out of the box. To rebuild the sample from a dataset:
+All three run on the committed `sample/` out of the box. To rebuild the samples from a dataset:
 
 ```bash
-python make_sample.py --data /path/to/episodes   # or set PIWM_DATA_ROOT
+python make_sample.py --data /path/to/episodes              # representative sample  -> sample/frames.npz
+python make_sample.py --data /path/to/episodes --stratify   # tilt-stress sample     -> sample/seam_frames.npz
 ```
 
 ## Use it on a new frame
@@ -90,18 +92,23 @@ across its range rather than scoring it mostly on easy upright frames.
 
 The geometric reader fixes the tilt LINE from the principal axis, then decides which end is the head from
 the trapezoid skew (narrow head, wide feet). The only way it fails is a 180-degree head/feet flip:
-extracted = true +/- 180. Run `python seam_analysis.py --data /path/to/episodes` to characterize it.
+extracted = true +/- 180. Run `python seam_analysis.py` to characterize it (it uses the committed,
+tilt-stratified `sample/seam_frames.npz`, which reaches full inversion; add `--data <dir>` to scan the
+full dataset instead).
 
 - The flips are clean head/feet swaps: every flipped point sits on the +/-180 line, and the tilt line
-  itself is read well throughout (non-flip error stays 1.8 to 2.3 degrees across the full range). Only the
+  itself is read well throughout (non-flip error stays around 2 degrees across the full range). Only the
   end decision flips, not the angle.
-- The driver is tilt. Flip rate rises from 0.3% below 30 degrees to about 4% in the 90 to 150 degree band,
-  where the up/down asymmetry the skew relies on is weakest. It is rare overall (0.9%) and near zero below
-  60 degrees, where about 95% of the data lives.
-- It is not worst at full inversion: the 150 to 180 degree band showed no flips, though that band is too
-  sparse (n=43) to call safe.
-- Mask size is a mild co-factor (flipped frames median 74 purple pixels versus 92), so a small or
-  terrain-merged lander adds noise to the skew, but tilt dominates.
+- The driver is tilt. Flips are near zero below 60 degrees (the range the decoder renders, and where about
+  95% of the data lives) and rise to a few percent past 90 degrees, where the up/down asymmetry the skew
+  relies on is weakest. On the full dataset the overall flip rate is about 0.9%.
+- The committed seam sample is tilt-balanced by design (capped per band), so the figure's overall rate
+  and per-band rates run higher and noisier than the real-data rates above; it is a stress set for the
+  failure mode, not a representative sample.
+- It is not clearly worst at full inversion: the 150 to 180 degree band shows no flips in either run,
+  though that band is too sparse to call safe.
+- Mask size is a mild co-factor (flipped frames have somewhat smaller masks), so a small or terrain-merged
+  lander adds noise to the skew, but tilt dominates.
 
 ![180-degree seam](figures/seam_analysis.png)
 
@@ -116,12 +123,13 @@ candidates against labeled examples.
 ## Files
 
 ```
-checker.py       the checker: segmentation, position + tilt readers, C(y, f), extra constraints
-demo.py          run C(y, f) on one sample frame
-benchmark.py     extraction error vs ground truth + the accuracy figure
-make_sample.py   rebuild sample/frames.npz from a dataset (truly random frames per episode)
-sample/          a small set of labeled frames so demo and benchmark run with no data setup
-figures/         the accuracy figure
+checker.py        the checker: segmentation, position + tilt readers, C(y, f), extra constraints
+demo.py           run C(y, f) on one sample frame
+benchmark.py      extraction error vs ground truth + the accuracy figure
+seam_analysis.py  characterize the 180-degree tilt-flip failure mode + its figure
+make_sample.py    rebuild the samples from a dataset (default: random per episode; --stratify: tilt-stress)
+sample/           labeled frames so every script runs with no data setup (frames.npz + seam_frames.npz)
+figures/          the accuracy and seam figures
 ```
 
 ## Context
