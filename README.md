@@ -92,9 +92,8 @@ To swap an existing pose-constraint check for this one:
 - **Same domain (Lunar Lander frames): it is a drop-in.** Import `checker`, calibrate the reader once (see
   above), and replace each "is this pose satisfied" call with `checker.check(img, f, tilt_reader=reader)`,
   reading `res["satisfied"]["pose"]` for a boolean or `res["pose"]` for the per-axis margins.
-- **Different domain: swap one function.** Only `purple_mask` (the segmentation) is specific to this
-  environment; replace it with SAM, an instance mask, or a motion mask and every reader and the checker
-  downstream are unchanged. See "Porting beyond Lunar Lander" below.
+- **Another domain (not Lunar Lander): swap one function.** The segmentation (`purple_mask`) is the only
+  environment-specific piece; replace it and every reader and the checker downstream are unchanged.
 
 The interface to map your call sites onto:
 
@@ -160,14 +159,6 @@ full dataset instead).
   lander adds noise to the skew, but tilt dominates.
 
 ![180-degree seam](figures/seam_analysis.png)
-
-## Porting beyond Lunar Lander
-
-Only one function is specific to this environment: `purple_mask`, the lander color segmentation. Replace it
-with SAM, an instance segmentation mask, or a motion mask, and every reader and the checker downstream are
-unchanged. The tilt reader's trapezoid disambiguation assumes an object with a heavier end (here, splayed
-feet); a different object needs a different head/feet cue, which `TiltReader.calibrate` selects from the
-candidates against labeled examples.
 
 ## Files
 
