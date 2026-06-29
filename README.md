@@ -85,6 +85,30 @@ value is how far it is off; `res["pose"]["overall"]` is the worst axis. `img` is
 channels-last or channels-first (the checker normalizes it). For the raw measurements without the margins,
 use `checker.parse(img, reader)`.
 
+## Replacing your own checker
+
+To swap an existing pose-constraint check for this one:
+
+- **Same domain (Lunar Lander frames): it is a drop-in.** Import `checker`, calibrate the reader once (see
+  above), and replace each "is this pose satisfied" call with `checker.check(img, f, tilt_reader=reader)`,
+  reading `res["satisfied"]["pose"]` for a boolean or `res["pose"]` for the per-axis margins.
+- **Different domain: swap one function.** Only `purple_mask` (the segmentation) is specific to this
+  environment; replace it with SAM, an instance mask, or a motion mask and every reader and the checker
+  downstream are unchanged. See "Porting beyond Lunar Lander" below.
+
+The interface to map your call sites onto:
+
+| | what | format |
+|---|---|---|
+| input | the image to verify | HxWx3, uint8 or float |
+| input | the target pose `f` | `(x_px, y_px, theta_rad)`, position in PIXELS (see the units note above) |
+| output | `res["pose"]` | per-axis signed margins `{x, y, theta, overall}`, `>= 0` = within tolerance |
+| output | `res["satisfied"]` | booleans `{pose, above_ground, on_pad}` |
+
+**Scope.** This is a verifier: it reads the pose off the pixels and reports signed margins. It is not a
+differentiable loss and not a corrector, so it replaces a "does this image satisfy the constraint?" check,
+not a guidance or optimization step.
+
 ## Accuracy
 
 Measured on held-out frames drawn at random across all episodes (the tilt reader's convention and the
