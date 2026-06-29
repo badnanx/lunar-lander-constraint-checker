@@ -27,8 +27,8 @@ Two extra physical constraints are also provided, separate from the pose-agreeme
 Everything is `numpy` + `scipy`. There is no model, no torch, and no project config to import.
 
 **The core code is one file, [`checker.py`](checker.py)** (the library you import: segmentation, the
-position and tilt readers, `C(y, f)`, and the extra constraints). Everything else is a demo, the
-benchmark, the seam analysis, or the sample generator.
+position and tilt readers, `C(y, f)`, and the extra constraints). Everything else is the walkthrough
+notebook, the benchmark, the seam analysis, or the sample generator.
 
 ## Install and run
 
@@ -37,12 +37,11 @@ embedded) and is the guided tour of everything below.
 
 ```bash
 pip install -r requirements.txt
-python demo.py            # run C(y, f) on one sample frame (a satisfied case and a deliberately violated one)
 python benchmark.py       # extraction error vs ground truth on held-out frames, writes figures/accuracy.png
 python seam_analysis.py   # characterize the 180-degree tilt-flip failure mode, writes figures/seam_analysis.png
 ```
 
-All three run on the committed `sample/` out of the box. To rebuild the samples from a dataset:
+Both run on the committed `sample/` out of the box. To rebuild the samples from a dataset:
 
 ```bash
 python make_sample.py --data /path/to/episodes              # representative sample  -> sample/frames.npz
@@ -52,7 +51,7 @@ python make_sample.py --data /path/to/episodes --stratify   # tilt-stress sample
 ## Using it in your own pipeline
 
 A complete example in three steps: calibrate the tilt reader once, get the position units right, then call
-`check`. See `demo.py` for a runnable version.
+`check`. See section 1 of `walkthrough.ipynb` for a runnable version.
 
 **1. Calibrate the tilt reader once.** The geometric reader has two conventions it cannot guess (which
 principal axis is the head-feet line, and which side the head is on); `calibrate` picks them from a handful
@@ -188,7 +187,6 @@ Two different "180-degree" effects are easy to confuse, and only one of them is 
 ```
 walkthrough.ipynb   pre-rendered guided tour (start here); imports the modules below, no duplicated logic
 checker.py          the checker: segmentation, position + tilt readers, C(y, f), extra constraints
-demo.py             run C(y, f) on one sample frame
 benchmark.py        extraction error vs ground truth + the accuracy figure (run() is importable)
 seam_analysis.py    characterize the 180-degree tilt-flip failure mode + its figure (run() is importable)
 make_sample.py      rebuild the samples from a dataset (default: random per episode; --stratify: tilt-stress)
