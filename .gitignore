@@ -3,3 +3,5 @@ __pycache__/
 cache/
 .venv/
 .ipynb_checkpoints/
+build_report_pdf.py
+build_walkthrough.py

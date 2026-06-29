@@ -189,10 +189,11 @@ walkthrough.ipynb   pre-rendered guided tour (start here); imports the modules b
 checker.py          the checker: segmentation, position + tilt readers, C(y, f), extra constraints
 benchmark.py        extraction error vs ground truth + the accuracy figure (run() is importable)
 seam_analysis.py    characterize the 180-degree tilt-flip failure mode + its figure (run() is importable)
+tilt_failures.py    render the gallery of tilt-reader failure cases
 make_sample.py      rebuild the samples from a dataset (default: random per episode; --stratify: tilt-stress)
-build_walkthrough.py  regenerate walkthrough.ipynb (needs jupyter; the committed notebook is pre-run)
+report.md / .pdf    a short report: Summary, what C(y, f) does, accuracy, the tilt failure mode
 sample/             labeled frames so every script runs with no data setup (frames.npz + seam_frames.npz)
-figures/            the accuracy and seam figures
+figures/            the accuracy, seam, and tilt-failure figures
 ```
 
 ## Context
