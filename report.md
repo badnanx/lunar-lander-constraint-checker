@@ -6,8 +6,8 @@
   matches a claimed pose f, as a signed margin (>= 0 within tolerance, negative by the amount it is off).
 - It runs on pixels, so it gives the same answer on a real frame and a generated one, which is what lets a
   generated result be verified rather than asserted.
-- Accuracy on held-out frames: position to about a pixel, tilt to a 1.8 degree median at 100% coverage,
-  with no consistent bias.
+- Accuracy on held-out on-screen frames: position to about a pixel, tilt to a 1.8 degree median at 100%
+  coverage, with no consistent bias.
 - One failure mode: a 180-degree head/feet flip at high tilt. It is rare (about 0.9% on the data, near
   zero below 60 degrees) and is pictured below.
 
@@ -26,8 +26,10 @@ numpy and scipy, no model; the core is one file, `checker.py`.
 
 ## Accuracy
 
-Measured against ground truth on held-out frames. The tilt convention and the pixel-to-world position fit
-are calibrated on a disjoint half, so nothing is scored on the frames it was tuned on.
+Measured against ground truth on held-out frames where the lander is fully on-screen; clipped or
+off-screen landers are excluded, because a clipped lander has a wrong centroid and a distorted shape, so
+the numbers below describe the on-screen case only. The tilt convention and the pixel-to-world position
+fit are calibrated on a disjoint half, so nothing is scored on the frames it was tuned on.
 
 | quantity | error |
 |---|---|
@@ -35,9 +37,9 @@ are calibrated on a disjoint half, so nothing is scored on the frames it was tun
 | tilt | 1.8 deg median (reader floor 2.2 deg) |
 | 180-deg flips | 0% on this sample |
 
-Coverage is 100%: the checker found and read the lander in every in-screen frame (off-screen or clipped
-frames are skipped). The error is scatter, not a consistent offset: the mean signed error (bias) is near
-zero on every axis, so the few-degree tilt number is spread around the truth, not a fixed lean.
+Coverage is 100%: the checker found and read the lander in every one of these frames. The error is
+scatter, not a consistent offset: the mean signed error (bias) is near zero on every axis, so the
+few-degree tilt number is spread around the truth, not a fixed lean.
 
 ![accuracy](figures/accuracy.png)
 
