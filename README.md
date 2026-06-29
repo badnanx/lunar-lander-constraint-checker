@@ -42,23 +42,48 @@ python make_sample.py --data /path/to/episodes              # representative sam
 python make_sample.py --data /path/to/episodes --stratify   # tilt-stress sample     -> sample/seam_frames.npz
 ```
 
-## Use it on a new frame
+## Using it in your own pipeline
+
+A complete example in three steps: calibrate the tilt reader once, get the position units right, then call
+`check`. See `demo.py` for a runnable version.
+
+**1. Calibrate the tilt reader once.** The geometric reader has two conventions it cannot guess (which
+principal axis is the head-feet line, and which side the head is on); `calibrate` picks them from a handful
+of frames whose true angle is known. Build masks with `lander_mask` and pass the matching true angles in
+radians:
 
 ```python
 import checker
-
-# one-time: calibrate the geometric tilt reader on a few labeled masks (picks the axis/head convention)
 reader = checker.TiltReader()
-reader.calibrate(list_of_masks, list_of_true_thetas_rad)
-
-# img: HxWx3 uint8 (or float). f: the physical vector the latent claims.
-res = checker.check(img, f=(x, y, theta_rad), tilt_reader=reader)
-print(res["pose"])        # {'x': ..., 'y': ..., 'theta': ..., 'overall': ...}  signed margins
-print(res["satisfied"])   # {'pose': bool, 'above_ground': bool, 'on_pad': bool}
+masks = [checker.lander_mask(im) for im in labeled_frames]       # a few dozen frames is plenty
+reader.calibrate([m for m in masks if m is not None],
+                 [th for th, m in zip(true_theta_rad, masks) if m is not None])
 ```
 
-`checker.pose(img, f, ...)` returns the per-axis `C(y, f)` margins directly; `checker.parse(img, reader)`
-returns the raw measurements (centroid, theta, feet, terrain profile, pad span).
+If you only need position, skip this and pass `tilt_reader=None`; the theta margin is simply omitted.
+
+**2. Get the position units right.** This is the one integration gotcha. `C(y, f)` compares `f`'s x, y
+directly to the lander's centroid, which is measured in PIXELS, so `f`'s position must be in pixels too.
+The tilt part of `f` is always in radians.
+
+- If the target is already a pixel location, pass it as is.
+- If the target is in world / simulator units, fit the linear pixel-to-world map once on labeled frames
+  (centroid versus true x, y) and convert. `benchmark.py` shows that fit (`_linfit`), as
+  `centroid_x ~ slope * world_x + intercept`.
+
+**3. Call the checker.**
+
+```python
+res = checker.check(img, f=(x_px, y_px, theta_rad), tilt_reader=reader,
+                    eps_px=4.0, eps_deg=12.0)        # tolerances: how close still counts as satisfied
+res["pose"]       # {'x':.., 'y':.., 'theta':.., 'overall':..} signed margins, >= 0 = within tolerance
+res["satisfied"]  # {'pose': bool, 'above_ground': bool, 'on_pad': bool}
+```
+
+A margin is the tolerance minus the error, so `>= 0` means that axis is within tolerance and a negative
+value is how far it is off; `res["pose"]["overall"]` is the worst axis. `img` is HxWx3, uint8 or float,
+channels-last or channels-first (the checker normalizes it). For the raw measurements without the margins,
+use `checker.parse(img, reader)`.
 
 ## Accuracy
 
