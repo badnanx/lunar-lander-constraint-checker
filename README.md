@@ -26,11 +26,14 @@ Two extra physical constraints are also provided, separate from the pose-agreeme
 
 Everything is `numpy` + `scipy`. There is no model, no torch, and no project config to import.
 
+**The core code is one file, [`checker.py`](checker.py)** (the library you import: segmentation, the
+position and tilt readers, `C(y, f)`, and the extra constraints). Everything else is a demo, the
+benchmark, the seam analysis, or the sample generator.
+
 ## Install and run
 
 **New here? Read [`walkthrough.ipynb`](walkthrough.ipynb)** first. It is pre-rendered (outputs and figures
-embedded), so it reads top to bottom on GitHub with nothing to run, and it is the guided tour of everything
-below.
+embedded) and is the guided tour of everything below.
 
 ```bash
 pip install -r requirements.txt
