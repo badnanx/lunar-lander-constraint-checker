@@ -85,6 +85,10 @@ value is how far it is off; `res["pose"]["overall"]` is the worst axis. `img` is
 channels-last or channels-first (the checker normalizes it). For the raw measurements without the margins,
 use `checker.parse(img, reader)`.
 
+**Tilt is plain radians**, both the `theta` you pass in `f` and the `theta` the reader returns. No
+`(cos, sin)` encoding is used or required, so this drops straight into a raw-radian pipeline. Angle
+comparisons use circular distance internally, so a target near +/-180 is matched correctly across the wrap.
+
 ## Replacing your own checker
 
 To swap an existing pose-constraint check for this one:
@@ -143,6 +147,17 @@ the trapezoid skew (narrow head, wide feet). The only way it fails is a 180-degr
 extracted = true +/- 180. Run `python seam_analysis.py` to characterize it (it uses the committed,
 tilt-stratified `sample/seam_frames.npz`, which reaches full inversion; add `--data <dir>` to scan the
 full dataset instead).
+
+Two different "180-degree" effects are easy to confuse, and only one of them is this failure:
+
+- The **wrap** is a representation issue: +179 and -179 degrees are the same orientation 2 degrees apart,
+  but a raw angle treats them as 358 apart. This checker compares angles with circular distance (the same
+  idea as a `(cos, sin)` encoding), so +179 read against a -179 target scores as 2 degrees, not 358. The
+  wrap is already handled, and tilt is still reported and compared as plain radians.
+- The **flip** is a measurement error and is the failure below: the reader picks the wrong END as the head,
+  so it reports the true angle plus or minus 180. A `(cos, sin)` encoding does NOT fix this, because it
+  faithfully represents whatever angle it is given, including a flipped one. Only correctly deciding which
+  end is the head fixes it, which is the trapezoid-skew step.
 
 - The flips are clean head/feet swaps: every flipped point sits on the +/-180 line, and the tilt line
   itself is read well throughout (non-flip error stays around 2 degrees across the full range). Only the

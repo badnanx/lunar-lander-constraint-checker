@@ -83,7 +83,7 @@ def largest_component(mask):
 
 
 def lander_mask(img):
-    """Bool HxW mask of the lander (body + legs) as one clean blob, or None if not found."""
+    """Bool HxW mask of the lander (body + legs) as one connected region, or None if not found."""
     return largest_component(purple_mask(img))
 
 
@@ -100,9 +100,9 @@ def fully_visible(img, min_pixels=30):
 
 
 # ===================================================================== geometric tilt reader
-# Idea: read the lander's tilt straight from the SHAPE of its pixel blob, with no network.
-#   1. Treat the lander's purple pixels as a cloud of points.
-#   2. The direction the cloud is most stretched (its principal axis) is the lander's long axis, which
+# Idea: read the lander's tilt straight from the SHAPE of its pixels, with no network.
+#   1. Treat the lander's pixels as a scatter of points (a "point cloud"), so direction has meaning.
+#   2. The direction the lander's pixels are most stretched (the principal axis) is its long axis, which
 #      is the tilt LINE. A line has no "up" end, so this gives the angle only up to 180 degrees.
 #   3. To pick which end is the HEAD, use that the lander is a trapezoid: narrow head, wide splayed
 #      feet. Project the pixels onto the axis and look at the skew (a lopsidedness measure): the
@@ -112,10 +112,10 @@ def fully_visible(img, min_pixels=30):
 # by matching known angles on real frames, rather than guessing.
 
 def _math_coords(mask):
-    """The lander pixels as a centered cloud in MATH coordinates (x to the right, y UP). Returns (mx, my).
+    """The lander's pixels as centered points in MATH coordinates (x to the right, y UP). Returns (mx, my).
 
     np.where gives image coordinates where the row index grows DOWNWARD. Math/trig expects y to grow
-    upward, so y is flipped. Both are centered on the blob's centroid so the cloud is about the origin."""
+    upward, so y is flipped. Both are centered on the lander's centroid so the points sit about the origin."""
     ys, xs = np.where(mask)                        # ys = rows, xs = columns of every lander pixel
     mx = xs.astype(np.float64) - xs.mean()         # x measured from the centroid
     my = -(ys.astype(np.float64) - ys.mean())      # y from the centroid, flipped (image row grows down)
@@ -123,15 +123,15 @@ def _math_coords(mask):
 
 
 def principal_axes(mask):
-    """The two principal directions of the pixel cloud, from its 2nd-order moments (this is PCA).
+    """The two principal directions of the lander's pixels, from their 2nd-order moments (this is PCA).
 
     Returns (major_unit, minor_unit, aspect):
-      major  = unit vector along the direction the cloud is MOST stretched (the long axis).
+      major  = unit vector along the direction the lander is MOST stretched (its long axis).
       minor  = unit vector perpendicular to it (the short axis).
-      aspect = how elongated the cloud is (1.0 = round, larger = more cigar-shaped). Near 1 the long
+      aspect = how elongated the lander is (1.0 = round, larger = more cigar-shaped). Near 1 the long
                axis is ill-defined, which is when the tilt line gets unstable."""
     mx, my = _math_coords(mask)
-    cov = np.cov(np.stack([mx, my]))               # 2x2 covariance of the (x, y) point cloud
+    cov = np.cov(np.stack([mx, my]))               # 2x2 covariance of the lander's (x, y) pixels
     vals, vecs = np.linalg.eigh(cov)               # eigenvectors = principal dirs; eigenvalues ascending
     minor, major = vecs[:, 0], vecs[:, 1]          # smallest-spread dir = minor, largest-spread dir = major
     aspect = math.sqrt(max(vals[1], 1e-9) / max(vals[0], 1e-9))   # ratio of spreads = elongation
@@ -152,10 +152,10 @@ def measure_theta(mask, axis="major", head_skew_sign=1):
 
     `axis` chooses whether the lander's long head-feet axis is the major or minor principal axis;
     `head_skew_sign` chooses which skew side the head is on. Both are set by calibration, not guessed."""
-    mask = largest_component(mask)                 # work on one clean blob
+    mask = largest_component(mask)                 # reduce to the single lander region
     if mask is None or mask.sum() < 8:             # too few pixels to have a trustworthy shape
         return dict(theta=None, aspect=float("nan"), npix=0 if mask is None else int(mask.sum()))
-    major, minor, aspect = principal_axes(mask)    # the cloud's two principal directions
+    major, minor, aspect = principal_axes(mask)    # the lander's two principal directions
     e = major if axis == "major" else minor        # the chosen tilt LINE (head-feet axis)
     mx, my = _math_coords(mask)
     proj = mx * e[0] + my * e[1]                   # signed position of each pixel ALONG that axis
